@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102331">
+  <title>منصة طوخ الجغرافية | WebGIS</title>
+
+  <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #0b1722;
+      --panel: #142735;
+      --panel2: #1b3545;
+      --border: rgba(255,255,255,.1);
+      --text: #edf5f8;
+      --muted: #9eb2bd;
+      --primary: #43d6bd;
+      --blue: #66a9ff;
+      --gold: #e9bd70;
+      --radius: 17px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Cairo", Tahoma, sans-serif;
+      background:
+        radial-gradient(ellipse at 85% 0%, #17434b 0, transparent 35%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 245px minmax(0,1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 22px 15px;
+      background: #081722ed;
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 5px 7px 25px;
+    }
+
+    .brand-icon {
+      width: 45px;
+      height: 45px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(135deg,#43d6bd,#3189a5);
+      color: #08212b;
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .brand b { display: block; font-size: 14px; }
+    .brand small { color: var(--muted); font-size: 10px; }
+
+    .nav-title {
+      color: #718b99;
+      font-size: 10px;
+      padding: 10px;
+    }
+
+    .navigation {
+      display: grid;
+      gap: 6px;
+    }
+
+    .navigation button {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #bdcbd2;
+      text-align: right;
+      padding: 11px;
+      border-radius: 11px;
+      font-size: 12px;
+      transition: .2s;
+    }
+
+    .navigation button:hover,
+    .navigation button.active {
+      background: #43d6bd17;
+      border-color: #43d6bd44;
+      color: var(--primary);
+    }
+
+    .side-info {
+      margin-top: 25px;
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 2;
+    }
+
+    main {
+      min-width: 0;
+      padding: 25px clamp(13px,3vw,40px);
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    .breadcrumb {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .status {
+      color: var(--primary);
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .top-button,
+    .secondary-button {
+      padding: 9px 13px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff09;
+      color: var(--text);
+      font-size: 11px;
+    }
+
+    .top-button:hover,
+    .secondary-button:hover {
+      border-color: var(--primary);
+    }
+
+    .page {
+      display: none;
+      animation: appear .25s ease;
+    }
+
+    .page.active { display: block; }
+
+    @keyframes appear {
+      from { opacity: .4; transform: translateY(5px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .hero {
+      padding: clamp(25px,4vw,45px);
+      border: 1px solid #43d6bd38;
+      border-radius: 23px;
+      background: linear-gradient(120deg,#17424b,#192e43);
+    }
+
+    .hero-label {
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .hero h1 {
+      max-width: 800px;
+      font-size: clamp(25px,3.5vw,40px);
+      line-height: 1.6;
+      margin: 12px 0;
+    }
+
+    .hero p {
+      max-width: 750px;
+      color: #c1d1d9;
+      line-height: 2.1;
+      font-size: 13px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .primary-button {
+      background: linear-gradient(120deg,#43d6bd,#329bb7);
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 19px;
+      color: #08212b;
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .section-title { margin: 28px 0 14px; }
+    .section-title h2 { font-size: 18px; margin: 0; }
+    .section-title p {
+      color: var(--muted);
+      font-size: 11px;
+      margin: 4px 0;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .two-columns {
+      grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .card {
+      min-width: 0;
+      padding: 18px;
+      background: rgba(20,39,53,.9);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .card h3 {
+      font-size: 14px;
+      margin: 0 0 12px;
+    }
+
+    .feature {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .feature:last-child { border: 0; }
+
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: #43d6bd18;
+      color: var(--primary);
+      border-radius: 10px;
+    }
+
+    .feature b { font-size: 12px; }
+
+    .feature p,
+    .page-description {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 2;
+    }
+
+    .population-card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(120deg,#164a4b,#183b50);
+      border: 1px solid #43d6bd50;
+    }
+
+    .population-card strong {
+      display: block;
+      font-size: clamp(30px,4vw,43px);
+      color: var(--primary);
+      margin: 8px 0;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .population-card small {
+      color: #c1d1d9;
+      font-size: 10px;
+    }
+
+    .population-note {
+      margin-top: 12px;
+      color: #c0d1d9;
+      font-size: 10px;
+      line-height: 1.9;
+    }
+
+    /* Map */
+    .map-layout {
+      display: grid;
+      grid-template-columns: 285px minmax(0,1fr);
+      gap: 14px;
+    }
+
+    .map-tools {
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .layer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      color: #d6e2e8;
+      font-size: 11px;
+    }
+
+    .layer input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+
+    .tool-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 12px;
+    }
+
+    .tool-buttons button {
+      padding: 7px 10px;
+      font-size: 10px;
+    }
+
+    .map-container {
+      position: relative;
+      height: 650px;
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 17px;
+      background: #dce6e8;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+
+    .map-label {
+      position: absolute;
+      z-index: 500;
+      bottom: 15px;
+      right: 15px;
+      max-width: 230px;
+      padding: 11px 14px;
+      background: #102331ed;
+      border: 1px solid #ffffff30;
+      border-radius: 11px;
+      color: white;
+      font-size: 10px;
+      line-height: 1.8;
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #091a26;
+      color: white;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--primary); }
+
+    .info-text {
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 2;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 20px;
+      background: #43d6bd18;
+      color: var(--primary);
+      font-size: 10px;
+    }
+
+    .result-count {
+      color: var(--primary);
+      font-size: 11px;
+      margin-top: 10px;
+    }
+
+    .footer {
+      margin-top: 35px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: #8196a1;
+      font-size: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 5000;
+      display: none;
+      padding: 12px 16px;
+      background: #173a49;
+      border: 1px solid #43d6bd66;
+      border-radius: 11px;
+      color: white;
+      font-size: 11px;
+      max-width: calc(100vw - 40px);
+    }
+
+    .leaflet-popup-content-wrapper,
+    .leaflet-popup-tip {
+      background: #102432;
+      color: white;
+    }
+
+    .leaflet-popup-content {
+      font-family: "Cairo",sans-serif;
+      font-size: 11px;
+      line-height: 1.9;
+    }
+
+    .leaflet-tooltip {
+      font-family: "Cairo",sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 7px;
+    }
+
+    @media(max-width:1000px) {
+      .layout { grid-template-columns: 210px minmax(0,1fr); }
+      .map-layout { grid-template-columns: 1fr; }
+      .map-tools { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+
+    @media(max-width:700px) {
+      .layout { display: block; }
+
+      .sidebar {
+        position: relative;
+        height: auto;
+        padding: 12px;
+        border-left: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .brand { padding-bottom: 12px; }
+
+      .navigation {
+        display: flex;
+        overflow-x: auto;
+        gap: 6px;
+      }
+
+      .navigation button {
+        white-space: nowrap;
+        width: auto;
+        flex-shrink: 0;
+      }
+
+      .nav-title,.side-info { display: none; }
+
+      main { padding: 17px 12px 30px; }
+
+      .two-columns,
+      .map-tools { grid-template-columns: 1fr; }
+
+      .map-container { height: 520px; }
+
+      .footer { display: block; line-height: 2; }
+    }
+
+    @media print {
+      .sidebar,.top-button,.hero-actions,.map-tools { display: none !important; }
+      .layout { display: block; }
+      body { background: white; color: black; }
+      .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="brand-icon">ط</div>
+      <div>
+        <b>منصة طوخ الجغرافية</b>
+        <small>Interactive WebGIS</small>
+      </div>
+    </div>
+
+    <div class="nav-title">القائمة الرئيسية</div>
+
+    <nav class="navigation" id="navigation">
+      <button class="active" data-page="home">⌂ الرئيسية</button>
+      <button data-page="map">⌖ الخريطة التفاعلية</button>
+      <button data-page="toukh">◈ مدينة طوخ</button>
+      <button data-page="layers">▦ الطبقات الجغرافية</button>
+      <button data-page="about">▤ عن المشروع</button>
+    </nav>
+
+    <div class="side-info">
+      <b>نطاق الدراسة</b><br>
+      مدينة طوخ ومركز طوخ<br>
+      محافظة القليوبية – مصر
+      <br><br>
+      منصة جغرافية تفاعلية لاستكشاف الأماكن والخدمات.
+    </div>
+
+  </aside>
+
+  <main>
+
+    <header class="topbar">
+      <div>
+        <div class="breadcrumb">
+          مصر / محافظة القليوبية / مركز طوخ
+        </div>
+        <div class="status">● منصة الاستكشاف الجغرافي المكاني</div>
+      </div>
+
+      <button class="top-button" onclick="window.print()">
+        طباعة الصفحة
+      </button>
+    </header>
+
+    <!-- HOME -->
+    <section class="page active" id="page-home">
+
+      <div class="hero">
+        <div class="hero-label">منصة المعلومات الجغرافية المكانية</div>
+
+        <h1>
+          منصة WebGIS تفاعلية لمدينة طوخ
+          بمحافظة القليوبية
+        </h1>
+
+        <p>
+          استكشف المواقع والخدمات والمنشآت داخل مدينة طوخ
+          والمناطق المحيطة بها من خلال خريطة تفاعلية.
+          ابحث عن المدارس والمستشفيات والصيدليات والمساجد
+          والكنائس والمحلات وغيرها.
+        </p>
+
+        <div class="hero-actions">
+          <button class="primary-button" data-go="map">
+            افتح الخريطة التفاعلية
+          </button>
+
+          <button class="secondary-button" data-go="about">
+            عن المشروع
+          </button>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h2>السكان والنطاق الجغرافي</h2>
+        <p>بيانات سكانية موثقة مع توضيح النطاق والسنة.</p>
+      </div>
+
+      <div class="grid two-columns">
+
+        <div class="card population-card">
+          <div class="hero-label">تعداد / تقدير سكان مركز طوخ</div>
+          <strong>635,179</strong>
+          <small>نسمة · تقديرات 1 يوليو 2022</small>
+          <div class="population-note">
+            الرقم خاص بمركز طوخ بالكامل، وليس مدينة طوخ وحدها.
+            المصدر: الجهاز المركزي للتعبئة العامة والإحصاء.
+          </div>
+        </div>
+
+        <div class="card population-card">
+          <div class="hero-label">نسبة مركز طوخ من سكان القليوبية</div>
+          <strong>10.48%</strong>
+          <small>من إجمالي سكان المحافظة في نفس الجدول</small>
+          <div class="population-note">
+            إجمالي سكان محافظة القليوبية في المصدر:
+            6,059,633 نسمة في 1 يوليو 2022.
+          </div>
+        </div>
+
+      </div>
+
+      <div class="section-title">
+        <h2>أقسام المنصة</h2>
+        <p>كل ما تحتاجه لاستكشاف الأماكن الجغرافية.</p>
+      </div>
+
+      <div class="grid two-columns">
+
+        <div class="card">
+          <div class="feature">
+            <div class="feature-icon">⌖</div>
+            <div>
+              <b>البحث عن الأماكن</b>
+              <p>ابحث عن المنشآت والخدمات بالاسم أو حسب التصنيف.</p>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">🏥</div>
+            <div>
+              <b>الخدمات الصحية</b>
+              <p>المستشفيات والعيادات والصيدليات والخدمات الطبية.</p>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">🏫</div>
+            <div>
+              <b>الخدمات التعليمية</b>
+              <p>المدارس والجامعات والمعاهد والمنشآت التعليمية.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="feature">
+            <div class="feature-icon">🕌</div>
+            <div>
+              <b>أماكن العبادة</b>
+              <p>المساجد والكنائس وأماكن العبادة المسجلة.</p>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">🛒</div>
+            <div>
+              <b>الأنشطة التجارية</b>
+              <p>المحلات والأسواق والمطاعم والمقاهي.</p>
+            </div>
+          </div>
+
+          <div class="feature">
+            <div class="feature-icon">🚗</div>
+            <div>
+              <b>الطرق والمرافق</b>
+              <p>شبكة الطرق والمنشآت والخدمات العامة.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>ابدأ البحث عن أي مكان في طوخ</h3>
+        <p class="page-description">
+          افتح الخريطة، اختر الفئات التي تريدها، ثم اضغط
+          على تحميل الأماكن. يمكنك البحث باسم المكان بعد تحميل النتائج.
+        </p>
+        <button class="primary-button" data-go="map">
+          الانتقال إلى الخريطة
+        </button>
+      </div>
+
+    </section>
+
+    <!-- MAP -->
+    <section class="page" id="page-map">
+
+      <div class="section-title" style="margin-top:0">
+        <h2>الخريطة التفاعلية</h2>
+        <p>
+          ابحث عن الأماكن والخدمات واستكشفها على الخريطة.
+        </p>
+      </div>
+
+      <div class="map-layout">
+
+        <div class="map-tools">
+
+          <div class="card">
+            <h3>البحث عن مكان بالاسم</h3>
+
+            <input
+              class="search-input"
+              id="placeSearch"
+              type="search"
+              placeholder="مثال: صيدلية، مدرسة، مسجد..."
+            >
+
+            <div class="tool-buttons">
+              <button class="primary-button" id="searchButton">
+                ابحث على الخريطة
+              </button>
+            </div>
+
+            <div class="result-count" id="resultCount">
+              لم يتم تحميل الأماكن بعد.
+            </div>
+
+            <p class="info-text">
+              البحث بالاسم يتم داخل الأماكن التي تم تحميلها
+              إلى الخريطة.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>اختر أنواع الأماكن</h3>
+
+            <label class="layer">
+              💊 الصيدليات
+              <input type="checkbox" data-layer="pharmacy" checked>
+            </label>
+
+            <label class="layer">
+              🏥 المستشفيات والعيادات
+              <input type="checkbox" data-layer="health" checked>
+            </label>
+
+            <label class="layer">
+              🏫 المدارس والجامعات
+              <input type="checkbox" data-layer="school" checked>
+            </label>
+
+            <label class="layer">
+              🕌 المساجد
+              <input type="checkbox" data-layer="mosque" checked>
+            </label>
+
+            <label class="layer">
+              ⛪ الكنائس
+              <input type="checkbox" data-layer="church" checked>
+            </label>
+
+            <label class="layer">
+              🛒 المحلات والأسواق
+              <input type="checkbox" data-layer="shop" checked>
+            </label>
+
+            <label class="layer">
+              🍽️ المطاعم والمقاهي
+              <input type="checkbox" data-layer="food" checked>
+            </label>
+
+            <label class="layer">
+              🏛️ الخدمات الحكومية
+              <input type="checkbox" data-layer="government" checked>
+            </label>
+
+            <label class="layer">
+              🌳 الحدائق والمساحات الخضراء
+              <input type="checkbox" data-layer="green">
+            </label>
+
+            <label class="layer">
+              🚗 الطرق الرئيسية
+              <input type="checkbox" data-layer="roads">
+            </label>
+
+            <div class="tool-buttons">
+              <button class="primary-button" id="loadSelected">
+                تحميل الأماكن المحددة
+              </button>
+
+              <button class="secondary-button" id="loadAll">
+                تحميل كل الفئات
+              </button>
+
+              <button class="secondary-button" id="clearMap">
+                مسح النتائج
+              </button>
+            </div>
+
+            <p class="info-text" id="loadStatus">
+              اختر الفئات ثم ابدأ التحميل.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>أدوات الخريطة</h3>
+
+            <div class="tool-buttons">
+              <button class="secondary-button" id="measureDist">
+                قياس مسافة
+              </button>
+
+              <button class="secondary-button" id="measureArea">
+                قياس مساحة
+              </button>
+
+              <button class="secondary-button" id="stopMeasure">
+                إيقاف القياس
+              </button>
+
+              <button class="secondary-button" id="locate">
+                موقعي الحالي
+              </button>
+            </div>
+
+            <p id="measureText" class="info-text">
+              اختر أداة قياس ثم انقر على الخريطة.
+            </p>
+          </div>
+
+          <div class="card">
+            <h3>معلومات المكان</h3>
+            <div id="featureInfo" class="info-text">
+              اضغط على أي مكان على الخريطة لعرض اسمه
+              والعنوان والبيانات المتاحة.
+            </div>
+          </div>
+
+        </div>
+
+        <div class="map-container">
+          <div id="map"></div>
+
+          <div class="map-label">
+            مدينة طوخ ومحيطها
+            <br>
+            البيانات الجغرافية من OpenStreetMap
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- TOUKH -->
+    <section class="page" id="page-toukh">
+
+      <div class="section-title" style="margin-top:0">
+        <h2>مدينة طوخ ومركزها</h2>
+        <p>التعريف بمنطقة الدراسة.</p>
+      </div>
+
+      <div class="card">
+        <h3>الموقع الجغرافي</h3>
+        <p class="page-description">
+          تقع طوخ ضمن محافظة القليوبية في جمهورية مصر العربية.
+          وتتيح المنصة استكشاف المواقع والمعالم والخدمات داخل
+          مدينة طوخ والمناطق التابعة لمركز طوخ.
+        </p>
+      </div>
+
+      <div class="grid two-columns" style="margin-top:14px">
+
+        <div class="card">
+          <h3>السكان</h3>
+          <p class="page-description">
+            يبلغ تقدير سكان مركز طوخ 635,179 نسمة في 1 يوليو 2022،
+            وفق بيانات CAPMAS. هذا الرقم يخص المركز وليس المدينة
+            وحدها.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>الخدمات والمرافق</h3>
+          <p class="page-description">
+            يمكن استكشاف مواقع الخدمات التعليمية والصحية والدينية
+            والتجارية وشبكات الطرق من خلال الخريطة التفاعلية.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <button class="primary-button" data-go="map">
+          استكشف طوخ على الخريطة
+        </button>
+      </div>
+
+    </section>
+
+    <!-- LAYERS -->
+    <section class="page" id="page-layers">
+
+      <div class="section-title" style="margin-top:0">
+        <h2>الطبقات الجغرافية</h2>
+        <p>التصنيفات المتاحة للاستكشاف.</p>
+      </div>
+
+      <div class="grid two-columns">
+
+        <div class="card">
+          <h3>الصيدليات</h3>
+          <p class="page-description">
+            مواقع الصيدليات والمنشآت الصيدلانية المسجلة.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>المستشفيات والعيادات</h3>
+          <p class="page-description">
+            المستشفيات والعيادات والأطباء ومراكز الرعاية الصحية.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>المدارس والتعليم</h3>
+          <p class="page-description">
+            المدارس والجامعات والكليات والمعاهد.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>المساجد والكنائس</h3>
+          <p class="page-description">
+            أماكن العبادة المسجلة على الخريطة.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>المحلات والأسواق</h3>
+          <p class="page-description">
+            المتاجر والأسواق والأنشطة التجارية.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>المطاعم والمقاهي</h3>
+          <p class="page-description">
+            المطاعم والمقاهي ومنافذ تقديم الطعام.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>الخدمات الحكومية</h3>
+          <p class="page-description">
+            المكاتب والمنشآت الحكومية والخدمات العامة.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>الطرق والمساحات الخضراء</h3>
+          <p class="page-description">
+            الطرق الرئيسية والحدائق والمساحات المفتوحة.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <button class="primary-button" data-go="map">
+          افتح الخريطة
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ABOUT -->
+    <section class="page" id="page-about">
+
+      <div class="section-title" style="margin-top:0">
+        <h2>عن المشروع</h2>
+      </div>
+
+      <div class="card">
+        <div class="hero-label">WebGIS Project</div>
+
+        <h3 style="margin-top:10px">
+          منصة جغرافية مكانية تفاعلية لمدينة طوخ
+        </h3>
+
+        <p class="page-description">
+          يهدف المشروع إلى إنشاء منصة WebGIS لعرض المعلومات
+          الجغرافية المكانية الخاصة بمدينة طوخ ومركزها بمحافظة
+          القليوبية، وتسهيل الوصول إلى المواقع والمعالم والخدمات
+          من خلال واجهة إلكترونية تفاعلية.
+        </p>
+      </div>
+
+      <div class="grid two-columns" style="margin-top:14px">
+
+        <div class="card">
+          <h3>مصادر الخرائط</h3>
+          <p class="page-description">
+            OpenStreetMap لبيانات المواقع والطرق والمنشآت.
+            وتُستخدم بيانات الجهات الرسمية عند الحاجة إلى
+            الحدود الإدارية أو الإحصاءات السكانية.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3>مصدر السكان</h3>
+          <p class="page-description">
+            الجهاز المركزي للتعبئة العامة والإحصاء CAPMAS.
+            تقديرات السكان في 1 يوليو 2022.
+          </p>
+        </div>
+
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>ملاحظة مهمة حول البيانات</h3>
+        <p class="page-description">
+          النتائج التي تظهر على الخريطة تعتمد على الأماكن المسجلة
+          في OpenStreetMap. قد توجد منشآت غير مسجلة أو بيانات
+          غير مكتملة أو قديمة. لذلك لا تمثل النتائج حصرًا رسميًا
+          لجميع المنشآت الموجودة على أرض الواقع.
+        </p>
+      </div>
+
+    </section>
+
+    <footer class="footer">
+      <span>© منصة طوخ الجغرافية المكانية</span>
+      <span>WebGIS · واجهة عربية RTL</span>
+    </footer>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = selector => document.querySelector(selector);
+  const $$ = selector => [...document.querySelectorAll(selector)];
+
+  const center = [30.3541, 31.2010];
+
+  const SEARCH_RADIUS = 12000;
+
+  let map;
+  let mapReady = false;
+
+  let layerGroups = {};
+  let loadedFeatures = [];
+
+  let measureMode = "";
+  let measurePoints = [];
+  let measureLine = null;
+  let measurePolygon = null;
+  let measureMarkers = [];
+
+  const categoryInfo = {
+    pharmacy: {
+      name: "صيدلية",
+      color: "#e8a45c",
+      emoji: "💊",
+      query: `
+        nwr["amenity"="pharmacy"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    health: {
+      name: "خدمة صحية",
+      color: "#ef7d82",
+      emoji: "🏥",
+      query: `
+        nwr["amenity"~"hospital|clinic|doctors|dentist|health_centre"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    school: {
+      name: "تعليم",
+      color: "#4da5ff",
+      emoji: "🏫",
+      query: `
+        nwr["amenity"~"school|college|university|kindergarten"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    mosque: {
+      name: "مسجد",
+      color: "#4ed19c",
+      emoji: "🕌",
+      query: `
+        nwr["amenity"="place_of_worship"]["religion"="muslim"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+        nwr["building"="mosque"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    church: {
+      name: "كنيسة",
+      color: "#b79aff",
+      emoji: "⛪",
+      query: `
+        nwr["amenity"="place_of_worship"]["religion"="christian"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+        nwr["building"="church"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    shop: {
+      name: "محل أو سوق",
+      color: "#e8bd70",
+      emoji: "🛒",
+      query: `
+        nwr["shop"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+        nwr["amenity"="marketplace"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    food: {
+      name: "مطعم أو مقهى",
+      color: "#ff9b65",
+      emoji: "🍽️",
+      query: `
+        nwr["amenity"~"restaurant|cafe|fast_food|food_court"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    government: {
+      name: "خدمة حكومية",
+      color: "#9d8cff",
+      emoji: "🏛️",
+      query: `
+        nwr["office"~"government|administrative"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+        nwr["amenity"~"police|post_office|townhall|courthouse|fire_station"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    green: {
+      name: "مساحة خضراء",
+      color: "#4ed19c",
+      emoji: "🌳",
+      query: `
+        nwr["leisure"~"park|garden"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    },
+
+    roads: {
+      name: "طريق",
+      color: "#f1bd65",
+      emoji: "🚗",
+      query: `
+        way["highway"~"primary|secondary|tertiary|residential"]
+        (around:${SEARCH_RADIUS},${center[0]},${center[1]});
+      `
+    }
+  };
+
+  function toast(message) {
+    const element = $("#toast");
+
+    element.textContent = message;
+    element.style.display = "block";
+
+    clearTimeout(toast.timer);
+
+    toast.timer = setTimeout(() => {
+      element.style.display = "none";
+    }, 3500);
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  // Navigation
+  function showPage(page) {
+    $$(".page").forEach(section => {
+      section.classList.toggle(
+        "active",
+        section.id === "page-" + page
+      );
+    });
+
+    $$("#navigation button").forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.page === page
+      );
+    });
+
+    if (page === "map") {
+      initializeMap();
+
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+      }, 150);
+    }
+  }
+
+  $("#navigation").addEventListener("click", event => {
+    const button = event.target.closest("[data-page]");
+
+    if (button) showPage(button.dataset.page);
+  });
+
+  $$("[data-go]").forEach(button => {
+    button.addEventListener("click", () => {
+      showPage(button.dataset.go);
+    });
+  });
+
+  // Initialize Leaflet
+  function initializeMap() {
+    if (mapReady) return;
+
+    if (!window.L) {
+      toast("تعذر تحميل مكتبة الخرائط. تحقق من الإنترنت.");
+      return;
+    }
+
+    map = L.map("map", {
+      doubleClickZoom: false
+    }).setView(center, 14);
+
+    L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution: "© OpenStreetMap contributors"
+      }
+    ).addTo(map);
+
+    Object.keys(categoryInfo).forEach(category => {
+      layerGroups[category] = L.layerGroup().addTo(map);
+    });
+
+    map.on("click", handleMapClick);
+
+    map.on("dblclick", () => {
+      if (measureMode === "area") finishArea();
+    });
+
+    mapReady = true;
+  }
+
+  // Get feature coordinates
+  function getCoordinates(element) {
+    if (element.type === "node") {
+      return [element.lat, element.lon];
+    }
+
+    if (element.center) {
+      return [element.center.lat, element.center.lon];
+    }
+
+    if (element.geometry && element.geometry.length) {
+      const middle = element.geometry[
+        Math.floor(element.geometry.length / 2)
+      ];
+
+      return [middle.lat, middle.lon];
+    }
+
+    return null;
+  }
+
+  function getAddress(tags) {
+    const parts = [
+      tags["addr:street"],
+      tags["addr:suburb"],
+      tags["addr:city"]
+    ].filter(Boolean);
+
+    return parts.length
+      ? parts.join(" - ")
+      : "العنوان التفصيلي غير مسجل";
+  }
+
+  function createPopup(name, category, tags, coordinates) {
+    const address = getAddress(tags);
+
+    const phone = tags.phone || tags["contact:phone"];
+    const website = tags.website || tags["contact:website"];
+    const hours = tags.opening_hours;
+
+    return `
+      <div dir="rtl">
+        <b style="font-size:13px">
+          ${escapeHTML(name)}
+        </b>
+
+        <hr style="border-color:#ffffff25">
+
+        <div>التصنيف: ${escapeHTML(category)}</div>
+        <div>العنوان: ${escapeHTML(address)}</div>
+
+        ${phone
+          ? `<div>الهاتف: ${escapeHTML(phone)}</div>`
+          : ""}
+
+        ${hours
+          ? `<div>مواعيد العمل: ${escapeHTML(hours)}</div>`
+          : ""}
+
+        ${website
+          ? `<div>
+              <a href="${escapeHTML(website)}"
+                 target="_blank"
+                 rel="noopener">
+                 الموقع الإلكتروني
+              </a>
+            </div>`
+          : ""}
+
+        <div>
+          الإحداثيات:
+          ${coordinates[0].toFixed(5)},
+          ${coordinates[1].toFixed(5)}
+        </div>
+
+        <div style="color:#9bb6c2">
+          المصدر: OpenStreetMap
+        </div>
+      </div>
+    `;
+  }
+
+  // Add a place to the map
+  function addPlace(element, category) {
+    const tags = element.tags || {};
+    const coordinates = getCoordinates(element);
+
+    if (!coordinates) return;
+
+    const definition = categoryInfo[category];
+
+    const name =
+      tags.name ||
+      tags["name:ar"] ||
+      tags["name:en"] ||
+      "مكان بدون اسم مسجل";
+
+    const popup = createPopup(
+      name,
+      definition.name,
+      tags,
+      coordinates
+    );
+
+    let marker;
+
+    if (category === "roads" &&
+        element.geometry &&
+        element.geometry.length > 1) {
+
+      const points = element.geometry.map(point => [
+        point.lat,
+        point.lon
+      ]);
+
+      marker = L.polyline(points, {
+        color: definition.color,
+        weight: 3,
+        opacity: .85
+      });
+
+    } else {
+      marker = L.circleMarker(coordinates, {
+        radius: 7,
+        color: "#102331",
+        weight: 1,
+        fillColor: definition.color,
+        fillOpacity: .95
+      });
+    }
+
+    marker.bindPopup(popup);
+
+    marker.bindTooltip(
+      escapeHTML(name),
+      {
+        direction: "top",
+        sticky: true
+      }
+    );
+
+    marker.on("click", () => {
+      $("#featureInfo").innerHTML = popup;
+    });
+
+    marker.addTo(layerGroups[category]);
+
+    loadedFeatures.push({
+      name,
+      category,
+      marker,
+      coordinates,
+      tags
+    });
+  }
+
+  // Query Overpass
+  async function fetchCategory(category) {
+    const definition = categoryInfo[category];
+
+    const query = `
+      [out:json][timeout:60];
+      (
+        ${definition.query}
+      );
+      out center geom tags;
+    `;
+
+    const endpoints = [
+      "https://overpass-api.de/api/interpreter",
+      "https://overpass.kumi.systems/api/interpreter"
+    ];
+
+    let lastError;
+
+    for (const endpoint of endpoints) {
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          body: query
+        });
+
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.json();
+
+        return data.elements || [];
+
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    throw lastError || new Error("تعذر تحميل البيانات");
+  }
+
+  // Load selected categories
+  async function loadCategories(categories) {
+    initializeMap();
+
+    if (!map) return;
+
+    const button = $("#loadSelected");
+
+    button.disabled = true;
+
+    let total = 0;
+    let failed = [];
+
+    $("#loadStatus").textContent =
+      "جارٍ تحميل الأماكن من OpenStreetMap...";
+
+    try {
+      for (const category of categories) {
+        $("#loadStatus").textContent =
+          "جارٍ تحميل: " + categoryInfo[category].name;
+
+        try {
+          const elements = await fetchCategory(category);
+
+          const seen = new Set(
+            loadedFeatures.map(item =>
+              item.category + ":" +
+              item.tags.osm_type + ":" +
+              item.tags.osm_id
+            )
+          );
+
+          elements.forEach(element => {
+            const key =
+              category + ":" + element.type + ":" + element.id;
+
+            if (seen.has(key)) return;
+
+            element.tags = {
+              ...(element.tags || {}),
+              osm_type: element.type,
+              osm_id: element.id
+            };
+
+            addPlace(element, category);
+            total++;
+          });
+
+        } catch (error) {
+          failed.push(categoryInfo[category].name);
+        }
+      }
+
+      updateResultCount();
+
+      $("#loadStatus").textContent =
+        "تم تحميل " + total + " مكان جديد.";
+
+      if (failed.length) {
+        toast(
+          "تعذر تحميل بعض الفئات: " + failed.join("، ")
+        );
+      } else {
+        toast("اكتمل تحميل الأماكن المتاحة.");
+      }
+
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $("#loadSelected").addEventListener("click", () => {
+    const selected = $$("[data-layer]:checked")
+      .map(input => input.dataset.layer);
+
+    if (!selected.length) {
+      toast("اختر فئة واحدة على الأقل.");
+      return;
+    }
+
+    loadCategories(selected);
+  });
+
+  $("#loadAll").addEventListener("click", () => {
+    $$("[data-layer]").forEach(input => {
+      input.checked = true;
+    });
+
+    loadCategories(Object.keys(categoryInfo));
+  });
+
+  // Toggle layers
+  $$("[data-layer]").forEach(input => {
+    input.addEventListener("change", () => {
+      if (!mapReady) return;
+
+      const category = input.dataset.layer;
+
+      if (input.checked) {
+        layerGroups[category].addTo(map);
+      } else {
+        map.removeLayer(layerGroups[category]);
+      }
+    });
+  });
+
+  // Search within loaded places
+  function searchPlaces() {
+    if (!mapReady) initializeMap();
+
+    const term = $("#placeSearch").value
+      .trim()
+      .toLowerCase();
+
+    if (!term) {
+      toast("اكتب اسم المكان الذي تبحث عنه.");
+      return;
+    }
+
+    const results = loadedFeatures.filter(item => {
+      return item.name.toLowerCase().includes(term);
+    });
+
+    if (!results.length) {
+      $("#resultCount").textContent =
+        "لا توجد نتائج مطابقة ضمن الأماكن المحملة.";
+
+      toast("لم يتم العثور على الاسم. حمّل الفئة المطلوبة أولاً.");
+      return;
+    }
+
+    const first = results[0];
+
+    map.setView(first.coordinates, 17);
+
+    first.marker.openPopup();
+
+    $("#featureInfo").innerHTML = createPopup(
+      first.name,
+      categoryInfo[first.category].name,
+      first.tags,
+      first.coordinates
+    );
+
+    $("#resultCount").textContent =
+      "عدد النتائج: " + results.length;
+
+    toast("تم العثور على " + results.length + " نتيجة.");
+  }
+
+  $("#searchButton").addEventListener("click", searchPlaces);
+
+  $("#placeSearch").addEventListener("keydown", event => {
+    if (event.key === "Enter") searchPlaces();
+  });
+
+  function updateResultCount() {
+    $("#resultCount").textContent =
+      "الأماكن المحملة: " + loadedFeatures.length;
+  }
+
+  // Clear map data
+  $("#clearMap").addEventListener("click", () => {
+    Object.values(layerGroups).forEach(layer => {
+      layer.clearLayers();
+    });
+
+    loadedFeatures = [];
+
+    $("#featureInfo").textContent =
+      "اضغط على أي مكان لعرض معلوماته.";
+
+    $("#resultCount").textContent =
+      "تم مسح الأماكن المحملة.";
+
+    toast("تم مسح الأماكن من الخريطة.");
+  });
+
+  // Measurement tools
+  function clearMeasurement() {
+    measurePoints = [];
+
+    if (!map) return;
+
+    if (measureLine) map.removeLayer(measureLine);
+    if (measurePolygon) map.removeLayer(measurePolygon);
+
+    measureMarkers.forEach(marker => {
+      map.removeLayer(marker);
+    });
+
+    measureMarkers = [];
+    measureLine = null;
+    measurePolygon = null;
+  }
+
+  function startMeasurement(mode) {
+    initializeMap();
+
+    if (!map) return;
+
+    clearMeasurement();
+
+    measureMode = mode;
+
+    $("#measureText").textContent =
+      mode === "distance"
+        ? "انقر على الخريطة لتحديد نقاط المسار."
+        : "حدد رؤوس المضلع ثم انقر مرتين لإنهاء القياس.";
+  }
+
+  function handleMapClick(event) {
+    if (!measureMode) return;
+
+    measurePoints.push(event.latlng);
+
+    const marker = L.circleMarker(event.latlng, {
+      radius: 4,
+      color: "#fff",
+      fillColor: "#21bfa8",
+      fillOpacity: 1
+    }).addTo(map);
+
+    measureMarkers.push(marker);
+
+    if (measurePoints.length > 1) {
+      if (measureLine) map.removeLayer(measureLine);
+
+      measureLine = L.polyline(measurePoints, {
+        color: "#21bfa8",
+        weight: 3
+      }).addTo(map);
+    }
+
+    if (measureMode === "distance" &&
+        measurePoints.length > 1) {
+
+      let distance = 0;
+
+      for (let i = 1; i < measurePoints.length; i++) {
+        distance += map.distance(
+          measurePoints[i - 1],
+          measurePoints[i]
+        );
+      }
+
+      $("#measureText").textContent =
+        "المسافة: " +
+        (distance >= 1000
+          ? (distance / 1000).toFixed(2) + " كم"
+          : Math.round(distance) + " متر");
+    }
+
+    if (measureMode === "area" &&
+        measurePoints.length > 2) {
+
+      $("#measureText").textContent =
+        "تم تحديد " + measurePoints.length +
+        " نقاط. انقر مرتين لإنهاء القياس.";
+    }
+  }
+
+  function calculateArea(points) {
+    const radius = 6378137;
+
+    const coordinates = points.map(point => ({
+      lat: point.lat * Math.PI / 180,
+      lng: point.lng * Math.PI / 180
+    }));
+
+    let total = 0;
+
+    for (let i = 0; i < coordinates.length; i++) {
+      const current = coordinates[i];
+      const next = coordinates[(i + 1) % coordinates.length];
+
+      total +=
+        (next.lng - current.lng) *
+        (2 + Math.sin(current.lat) + Math.sin(next.lat));
+    }
+
+    return Math.abs(total * radius * radius / 2);
+  }
+
+  function finishArea() {
+    if (measurePoints.length < 3) {
+      toast("حدد ثلاث نقاط على الأقل.");
+      return;
+    }
+
+    measurePolygon = L.polygon(measurePoints, {
+      color: "#21bfa8",
+      fillOpacity: .2
+    }).addTo(map);
+
+    const area = calculateArea(measurePoints);
+
+    $("#measureText").textContent =
+      "المساحة التقريبية: " +
+      (area / 10000).toFixed(2) +
+      " هكتار · " +
+      Math.round(area) + " متر مربع";
+
+    measureMode = "";
+  }
+
+  $("#measureDist").addEventListener("click", () => {
+    startMeasurement("distance");
+  });
+
+  $("#measureArea").addEventListener("click", () => {
+    startMeasurement("area");
+  });
+
+  $("#stopMeasure").addEventListener("click", () => {
+    measureMode = "";
+    clearMeasurement();
+
+    $("#measureText").textContent =
+      "اختر أداة قياس ثم انقر على الخريطة.";
+  });
+
+  // Current location
+  $("#locate").addEventListener("click", () => {
+    initializeMap();
+
+    if (!map) return;
+
+    if (!navigator.geolocation) {
+      toast("تحديد الموقع غير مدعوم في هذا المتصفح.");
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        const location = [
+          position.coords.latitude,
+          position.coords.longitude
+        ];
+
+        map.setView(location, 17);
+
+        L.marker(location)
+          .addTo(map)
+          .bindPopup("موقعك الحالي")
+          .openPopup();
+      },
+
+      () => {
+        toast("تعذر تحديد الموقع. تحقق من صلاحيات المتصفح.");
+      },
+
+      {
+        enableHighAccuracy: true,
+        timeout: 12000
+      }
+    );
+  });
+
+  // Start map
+  initializeMap();
+
+})();
+</script>
+
+</body>
+</html>
